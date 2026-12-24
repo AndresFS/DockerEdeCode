@@ -47,7 +47,7 @@ FROM PersonStatus pst
 -- RESCATA INFORMACIÓN DEL ESTUDIANTE
 OUTER LEFT JOIN PersonIdentifier pid
 	ON pst.personId = pid.personId
-	AND pid.RefPersonIdentificationSystemId IN (SELECT RefPersonIdentificationSystemId FROM RefPersonIdentificationSystem WHERE CODE IN ('RUN'))
+	AND pid.RefPersonIdentificationSystemId IN (SELECT RefPersonIdentificationSystemId FROM RefPersonIdentificationSystem WHERE CODE IN ('RUN', 'IPE'))
 OUTER LEFT JOIN OrganizationPersonRole oprAlumno
 	ON pst.personId = oprAlumno.personId
 	AND oprAlumno.RoleId IN (SELECT RoleId FROM Role WHERE Name IN ('Estudiante'))
