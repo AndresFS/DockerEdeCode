@@ -39,6 +39,7 @@ def fn1FA(conn, return_dict):
 	JOIN OrganizationPersonRole C
 		ON A.personId = C.personId
 		AND C.RecordEndDateTime IS NULL
+		AND C.RoleId IN (SELECT RoleId FROM Role WHERE Name IN ('Estudiante'))
 	WHERE A.RefPersonStatusTypeId = 30;"""
 
         # OBTENGO INFORMACION DE APODERADO
