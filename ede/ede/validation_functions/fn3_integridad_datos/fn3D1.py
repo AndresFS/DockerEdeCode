@@ -56,6 +56,8 @@ def fn3D1(conn, return_dict):
                           SELECT RefOrganizationTypeid 
                           FROM RefOrganizationType 
                           WHERE Description LIKE 'Course Section'
+                             -- la práctica DUAL lleva horario (CourseSectionSchedule) y fn680 lo pide
+                             OR Description LIKE 'Asignatura de Practica profesional'
                   )
       """)
     except Exception as e:
