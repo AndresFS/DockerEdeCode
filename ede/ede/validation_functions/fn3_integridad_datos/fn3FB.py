@@ -52,7 +52,7 @@ SELECT
 	p.RecordEndDateTime IS NULL
 ) as 'cantidadNumeroMatricula'
 ,(
-	SELECT count(p.personId)
+	SELECT count(DISTINCT p.personId) -- una vez por estudiante: puede tener matrícula y promovido
 	FROM person p
 	JOIN PersonStatus ps
 		ON ps.personId = p.personId
@@ -64,7 +64,7 @@ SELECT
 	p.RecordEndDateTime IS NULL
 ) as 'cantidadMatriDefinitiva'
 ,(
-	SELECT count(p.personId)
+	SELECT count(DISTINCT p.personId)
 	FROM person p
 	JOIN PersonStatus ps
 		ON ps.personId = p.personId
