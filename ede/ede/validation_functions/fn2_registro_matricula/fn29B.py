@@ -25,60 +25,47 @@ def fn29B(conn, return_dict):
           ]
     """
     try:
+        # «Existe solo un registro de matrícula para el estudiante»: por cada estudiante DUAL con rol en una práctica se
+        # cuentan sus matrículas (K12StudentEnrollment) en cualquiera de sus roles, que debe ser exactamente una. Antes la
+        # unión con PersonStatus repetía filas y cada matrícula de práctica se comparaba con todos los roles, lo que con
+        # más de un estudiante fallaba siempre; y exigir la matrícula en el rol de práctica duplicaría la del curso (fn2FA).
         query = ejecutar_sql(conn, """--sql
-        SELECT OPR.OrganizationPersonRoleId, P.PersonId, count(P.PersonId)
+        SELECT P.PersonId,
+               (SELECT count(DISTINCT K12.OrganizationPersonRoleId)
+                  FROM K12StudentEnrollment K12
+                  JOIN OrganizationPersonRole O2 ON O2.OrganizationPersonRoleId = K12.OrganizationPersonRoleId
+                 WHERE O2.PersonId = P.PersonId AND O2.ExitDate IS NULL) as 'matriculas'
         from Person P
-                join OrganizationPersonRole OPR on P.PersonId = OPR.PersonId
-                join PersonStatus PS on P.PersonId = PS.PersonId
-        where RoleId = 6 --Estudiante
-          and ps.RefPersonStatusTypeId = 35 --Estudiante con formacion dual
-          and OPR.OrganizationId in (select OrganizationId
-                                          from Organization
-                                          where RefOrganizationTypeId = 47) --Asignatura de Práctica
-        group by OPR.OrganizationId, P.PersonId;
+        where P.PersonId in (select OPR.PersonId
+                               from OrganizationPersonRole OPR
+                               join PersonStatus PS on PS.PersonId = OPR.PersonId
+                              where OPR.RoleId = 6 --Estudiante
+                                and PS.RefPersonStatusTypeId = 35 --Estudiante con formacion dual
+                                and OPR.OrganizationId in (select OrganizationId
+                                                             from Organization
+                                                            where RefOrganizationTypeId = 47)); --Asignatura de Práctica
         """)
-        k12StudentEnrollment = ejecutar_sql(conn, """--sql
-        select K12.OrganizationPersonRoleId
-        from K12StudentEnrollment K12
-        join OrganizationPersonRole OPR on OPR.OrganizationPersonRoleId = K12.OrganizationPersonRoleId
-        join Organization ORG on ORG.OrganizationId = OPR.OrganizationId
-        where ORG.RefOrganizationTypeId = 47;
-        """)
-        if(len(query) > 0 and len(k12StudentEnrollment) > 0):
-            estudiantes = (list([m[2] for m in query if m[2] is not None]))
-            organizaciones = (list([m[0] for m in query if m[0] is not None]))
-            organizacionesK12 = (
-                list([m[0] for m in k12StudentEnrollment if m[0] is not None]))
-            contador = 0
-            for x in estudiantes:
-                if(x == 2):
-                    logger.error(f"Matriculas repetidas")
-                    logger.error(f"S/Datos") #Rechazado, se cambia por S/Datos por error en la consulta
-                    return_dict[getframeinfo(currentframe()).function] = False
-                    logger.info(f"{current_process().name} finalizando...")
-                    return False
-                else:
-                    for y in organizacionesK12:
-                        for z in organizaciones:
-                            if(y == z):
-                                contador = contador + 1
-                            else:
-                                logger.error(f"Matricula/s no registrada/s")
-                                logger.error(f"S/Datos") #Rechazado, se cambia por S/Datos por error en la consulta
-                                return_dict[getframeinfo(
-                                    currentframe()).function] = False
-                                logger.info(f"{current_process().name} finalizando...")
-                                return False
+        if(len(query) > 0):
+            repetidos = [m[0] for m in query if m[1] is not None and m[1] > 1]
+            sin_matricula = [m[0] for m in query if not m[1]]
+            if(len(repetidos) > 0):
+                logger.error(f"Matriculas repetidas: {repetidos}")
+                logger.error(f"Rechazado")
+                return_dict[getframeinfo(currentframe()).function] = False
+                return False
+            if(len(sin_matricula) > 0):
+                logger.error(f"Matricula/s no registrada/s: {sin_matricula}")
+                logger.error(f"Rechazado")
+                return_dict[getframeinfo(currentframe()).function] = False
+                return False
             logger.info(f'Matriculas ingresadas correctamente')
             logger.info(f'Aprobado')
             return_dict[getframeinfo(currentframe()).function] = True
-            logger.info(f"{current_process().name} finalizando...")
             return True
         else:
             logger.info(f"S/Datos")
             logger.info(f"No existen alumnos en practica registrados")
             return_dict[getframeinfo(currentframe()).function] = True
-            logger.info(f"{current_process().name} finalizando...")
             return True
     except Exception as e:
         logger.error(f"No se pudo ejecutar la consulta: {str(e)}")
