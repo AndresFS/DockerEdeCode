@@ -55,70 +55,37 @@ def fn681(conn, return_dict):
               on  a.personid = b.personId  
               where a.RefPersonStatusTypeId=35 and a.personid=? """
 
-        now = datetime.now()
+        # Se revisan todas las prácticas, no solo la primera. Una práctica cuyo curso no es de formación DUAL
+        # (K12Course sin aprendizaje en la empresa) es una práctica profesional: no es el caso de esta regla y se
+        # salta, en vez de rechazar con «La asignatura no esta enlazada para que sea de partica profesional».
         _q1 = ejecutar_sql(conn, _S1)
-        XX = 0
-        if(len(_q1) != 0):
-            for q1 in _q1:
-                parent = str(q1[0])
-                _q2 = ejecutar_sql(conn, _S2, parent)
-                if(len(_q2) != 0):
-                    for q2 in _q2:
-                        parent2 = str(q2[0])
-                        _q3 = ejecutar_sql(conn, _S3, parent2)
-                        if(len(_q3) != 0):
-                            for q3 in _q3:
-                                parent3 = str(q3[0])
-                                _q4 = ejecutar_sql(conn, _S4, parent3)
-                                if(len(_q4) != 0):
-                                    for q4 in _q4:
-                                        personid = str(q4[0])
-                                        _q5 = ejecutar_sql(conn, 
-                                            _S5, personid)
-                                        if(len(_q5) == 0):
-                                            #rut = str(_q5[0])
-                                            arr.append(personid)
-
-                                    if(len(arr) != 0):
-                                        logger.error(
-                                            f"Los siguientes alumnos no tienen identificador de Formacion Dual : {str(arr)} ")
-                                        logger.error(f"Rechazado")
-                                        return_dict[getframeinfo(
-                                            currentframe()).function] = False
-                                        logger.info(f"{current_process().name} finalizando...")
-                                        return False
-                                    else:
-                                        logger.info(f"Aprobado")
-                                        return_dict[getframeinfo(
-                                            currentframe()).function] = True
-                                        logger.info(f"{current_process().name} finalizando...")
-                                        return True
-
-                                else:
-                                    logger.error(
-                                        f"No tiene alumnos en la asignatura ")
-                                    logger.error(f"Rechazado")
-                                    return_dict[getframeinfo(
-                                        currentframe()).function] = False
-                                    logger.info(f"{current_process().name} finalizando...")
-                                    return False
-
-                        else:
-                            logger.error(
-                                f"La asignatura no esta enlazada para que sea de partica profesional")
-                            logger.error(f"Rechazado")
-                            return_dict[getframeinfo(
-                                currentframe()).function] = False
-                            logger.info(f"{current_process().name} finalizando...")
-                            return False
-
-        else:
-            logger.info(
-                f"En el colegio no hay asignaturas de pratica profesional.")
-            logger.info(f"Aprobado")
-            return_dict[getframeinfo(currentframe()).function] = True
+        duales = 0
+        for q1 in _q1:
+            for q2 in ejecutar_sql(conn, _S2, str(q1[0])):
+                for q3 in ejecutar_sql(conn, _S3, str(q2[0])):
+                    duales += 1
+                    _q4 = ejecutar_sql(conn, _S4, str(q3[0]))
+                    if(len(_q4) == 0):
+                        logger.error(f"No tiene alumnos en la asignatura ")
+                        logger.error(f"Rechazado")
+                        return_dict[getframeinfo(currentframe()).function] = False
+                        logger.info(f"{current_process().name} finalizando...")
+                        return False
+                    for q4 in _q4:
+                        if(len(ejecutar_sql(conn, _S5, str(q4[0]))) == 0):
+                            arr.append(str(q4[0]))
+        if(len(arr) != 0):
+            logger.error(f"Los siguientes alumnos no tienen identificador de Formacion Dual : {str(sorted(set(arr)))} ")
+            logger.error(f"Rechazado")
+            return_dict[getframeinfo(currentframe()).function] = False
             logger.info(f"{current_process().name} finalizando...")
-            return True
+            return False
+        if duales == 0:
+            logger.info(f"En el colegio no hay asignaturas de práctica de formación DUAL.")
+        logger.info(f"Aprobado")
+        return_dict[getframeinfo(currentframe()).function] = True
+        logger.info(f"{current_process().name} finalizando...")
+        return True
 
     except Exception as e:
         logger.error(
