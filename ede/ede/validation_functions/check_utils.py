@@ -202,6 +202,10 @@ def validaEventosDeAsistencia(e):
     _r = False
     if (e[1] == 'Class/section attendance' and e[2] == 'Course Section'):
         _r = True
+    elif (e[1] == 'Class/section attendance' and e[2] == 'Asignatura de Practica profesional'):
+        # Formación DUAL: fn680 pide el registro semanal de la empresa como asistencia por clase (ClassSectionAttendance)
+        # en el rol del estudiante en la «Asignatura de Practica profesional».
+        _r = True
     elif (e[1] == 'Daily attendance' and e[2] == 'Course'):
         _r = True
     elif (e[0] == 'Reingreso autorizado' and e[2] == 'K12 School'):
