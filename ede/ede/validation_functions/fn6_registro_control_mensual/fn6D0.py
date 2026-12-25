@@ -82,22 +82,20 @@ def fn6D0(conn, return_dict):
         _l2 = []
         for q1 in rows:
             _r = str(q1[1])
-            _entryDate = str(q1[2])  # rescata OrganizationPersonRole.entryDate
-            _exitDate = str(q1[3])  # rescata OrganizationPersonRole.exitDate
-            # rescata personStatus.statusStartDate
-            _statusStartDate = str(q1[4])
-            _statusEndDate = str(q1[5])  # rescata personStatus.statusEndDate
-
-            if(_entryDate is None) or (_statusStartDate is None):
+            _entryDate = q1[2]  # OrganizationPersonRole.EntryDate: alta en el establecimiento
+            _exitDate = q1[3]  # OrganizationPersonRole.ExitDate: baja
+            _statusStartDate = q1[4]  # PersonStatus «retirado definitivamente»: desde cuándo está retirado
+            _statusEndDate = q1[5]
+            # El estado es el del retiro, así que su fecha de inicio es la de la baja, no la del alta: el alta se
+            # pide registrada y anterior (o igual) al retiro; la baja, igual a la fecha del estado.
+            if (_entryDate is None) or (_statusStartDate is None):
                 _l.append(_r)
-            elif(_entryDate != _statusStartDate):
+            elif _entryDate > _statusStartDate:
                 _l2.append(_r)
-
-            if(_exitDate is None) or (_statusEndDate is None):
+            if (_exitDate is None) or (_statusEndDate is None):
                 _l.append(_r)
-            elif(_exitDate != _statusEndDate):
+            elif _exitDate != _statusEndDate:
                 _l2.append(_r)
-
         if(len(_l) != 0):
             logger.error(
                 f"Hay alumnos sin rergistro de fecha de alta/baja: {str(_l)}")
